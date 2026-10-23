@@ -1,0 +1,23 @@
+# CCDV-F Study Kit
+
+Preparation for the **Claude Certified Developer – Foundations** exam (code CCDV-F, Anthropic).
+
+**Open it:** https://clapraille.github.io/ClaudeDevPrepa/
+
+## What's inside
+
+A single page, [`index.html`](index.html), with four tabs:
+
+- **Overview**: exam format and the blueprint (8 domains, weights, approximate number of items per domain).
+- **Study guide**: per domain, what to know and a table of question cues with the usual answer and the trap.
+  The Applications and Integration chapter also has annotated API shapes and an Application Design deep dive.
+- **Practice**: 75 original questions written to the blueprint (not from the live exam).
+  Study mode gives the answer after each item; Mock exam draws 53 items in blueprint proportions with a 120-minute timer.
+- **Plan & resources**: a dated plan to the exam, a build-project checklist, links and exam-day tips.
+
+Practice results and checklist ticks are saved in the browser (`localStorage`), so they stay on the device you use.
+
+## Exam at a glance
+
+53 items · 120 minutes · pass at 720 on a 100–1,000 scale · $125 · valid 12 months · Pearson VUE.
+Source: the exam guide v1.0 (July 2026). Model names, defaults and prices change quickly; check the official documentation.
