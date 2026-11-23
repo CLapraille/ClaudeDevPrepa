@@ -144,6 +144,29 @@ select { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); b
 .checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .checklist input { margin-top: 5px; accent-color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) { .opt, .btn { transition: background-color .15s, border-color .15s; } }
+/* diagrams */
+figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 18px; display: grid; gap: 14px; }
+.dg .canvas { overflow-x: auto; }
+.dg svg { display: block; width: 100%; min-width: 560px; max-width: 780px; height: auto; }
+.dg svg text { font-family: var(--font-body); font-size: 12px; fill: var(--muted); }
+.dg svg .tt { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.dg svg .big { font: 700 22px var(--font-display); fill: var(--ink); }
+.dg svg .mono { font-family: var(--font-mono); }
+.dg svg .cue { font-size: 13px; font-weight: 600; fill: var(--accent); }
+.dg svg .r-n { fill: var(--sunk); stroke: var(--line); }
+.dg svg .r-k { fill: var(--surface); stroke: var(--muted); }
+.dg svg .r-a { fill: var(--accent-soft); stroke: var(--accent); }
+.dg svg .r-o { fill: var(--ok-soft); stroke: var(--ok); }
+.dg svg .r-b { fill: var(--bad-soft); stroke: var(--bad); }
+.dg svg .frame { fill: none; stroke: var(--muted); stroke-dasharray: 4 4; }
+.dg svg .ln { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.dg svg .dash { stroke-dasharray: 5 4; }
+.dg svg .bp { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.dg svg .lead { stroke: var(--muted); stroke-width: 0.6; stroke-dasharray: 2 3; }
+.dg .lbl { transition: opacity .2s; }
+.dg.hide .lbl { opacity: 0; }
+.dg details summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+.dg details ul { margin-top: 10px; }
 </style>
 
 </head>
@@ -166,6 +189,7 @@ select { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); b
   <nav class="tabs" role="tablist">
     <button role="tab" id="tab-overview" data-view="overview">Overview</button>
     <button role="tab" id="tab-guide" data-view="guide">Study guide</button>
+    <button role="tab" id="tab-diagrams" data-view="diagrams">Diagrams</button>
     <button role="tab" id="tab-practice" data-view="practice">Practice</button>
     <button role="tab" id="tab-plan" data-view="plan">Plan &amp; resources</button>
   </nav>
@@ -257,6 +281,15 @@ select { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); b
   </section>
 
   <!-- PRACTICE -->
+  <!-- DIAGRAMS -->
+  <section class="view" id="view-diagrams" hidden>
+    <div class="stack">
+      <h2>Diagrams: one picture per idea</h2>
+      <p class="muted">Highest weight first. Study a picture, press <b>Hide labels</b>, say each missing label out loud, then show them again. Try to predict the rules before you open them.</p>
+    </div>
+    <div class="stack" id="diagrams"></div>
+  </section>
+
   <section class="view" id="view-practice" hidden>
     <div class="stack">
       <h2>Practice questions</h2>
@@ -930,7 +963,7 @@ const domName = id => DOMAINS.find(d => d.id === id).name;
 const byWeight = [...DOMAINS].sort((a, b) => b.w - a.w);
 
 /* ---------- tabs ---------- */
-const VIEWS = ["overview", "guide", "practice", "plan"];
+const VIEWS = ["overview", "guide", "diagrams", "practice", "plan"];
 function show(view) {
   if (!VIEWS.includes(view)) view = "overview";
   VIEWS.forEach(v => {
@@ -1288,6 +1321,202 @@ $("#resetBtn").addEventListener("click", () => {
   else { b.dataset.confirm = "1"; b.textContent = "Click again to confirm"; $("#resetMsg").textContent = ""; }
 });
 renderRecord();
+/* ---------- diagrams ---------- */
+(function diagrams() {
+  const e = s => esc(s);
+  const R = (x, y, w, h, cls, rx = 6) => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/>`;
+  const T = (x, y, t, a = "start", c = "") => `<text class="${c}" x="${x}" y="${y}" text-anchor="${a}" dominant-baseline="central">${e(t)}</text>`;
+  const L = (x, y, t, a = "start", c = "") => T(x, y, t, a, "lbl " + c);
+  const B = (x, y, w, h, t, s, k = "n", o = {}) => R(x, y, w, h, "r-" + k) + (s
+    ? T(x + w / 2, y + h / 2 - 9, t, "middle", "tt" + (o.mono ? " mono" : "")) + T(x + w / 2, y + h / 2 + 10, s, "middle", o.show ? "" : "lbl")
+    : T(x + w / 2, y + h / 2, t, "middle", "tt" + (o.mono ? " mono" : "")));
+  const A = (x1, y1, x2, y2, c = "") => `<line class="ln ${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#dgA)"/>`;
+  const P = (d, c = "") => `<path class="ln ${c}" d="${d}" marker-end="url(#dgA)"/>`;
+  const N = (cx, cy, k = "a", r = 10) => `<circle class="r-${k}" cx="${cx}" cy="${cy}" r="${r}"/>`;
+  const LL = (y, t) => `<line class="lead lbl" x1="415" y1="${y}" x2="444" y2="${y}"/>` + L(450, y, t);
+  const svg = (h, body, label) => `<svg viewBox="0 0 680 ${h}" role="img" aria-label="${e(label)}"><defs><marker id="dgA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>${body}</svg>`;
+
+  const panel = (x, y, title, sub, inner) => R(x, y, 190, 130, "r-k", 8) + T(x + 12, y + 18, title, "start", "tt") + inner + L(x + 95, y + 112, sub, "middle");
+  const loop = (x1, x2, cy) => P(`M ${x1 + 9} ${cy - 7} Q ${(x1 + x2) / 2} ${cy - 32} ${x2 - 10} ${cy - 8}`) + P(`M ${x2 - 9} ${cy + 7} Q ${(x1 + x2) / 2} ${cy + 32} ${x1 + 10} ${cy + 8}`);
+
+  const D = [
+    { dom: 2, idea: "Claude remembers nothing: each request is the whole story, read top to bottom", h: 390, body: () =>
+      T(40, 50, "Read top") + T(40, 66, "to bottom") + A(140, 40, 140, 364) + R(155, 32, 270, 276, "frame", 8) +
+      T(40, 160, "Cached") + T(40, 176, "prefix") + T(40, 348, "Not cached") +
+      B(165, 40, 250, 44, "Tools", null, "a") + B(165, 94, 250, 44, "System prompt", null, "a") + B(165, 148, 250, 44, "User: question") +
+      B(165, 202, 250, 44, "Assistant: tool_use", null, "o") + B(165, 256, 250, 44, "User: tool_result", null, "o") +
+      `<line class="bp" x1="155" y1="316" x2="430" y2="316"/>` + B(165, 326, 250, 44, "Volatile: date, user ID", null, "k") +
+      LL(62, "Changed? Whole cache lost") + LL(116, "Top-level, not a message") + LL(170, "Resent on every turn") + LL(224, "Send back unchanged") +
+      LL(278, "Next message, results first") + L(450, 316, "Cache breakpoint") + LL(348, "Changes every call"),
+      rules: [
+        "The API keeps no state: you resend the whole conversation on every turn.",
+        "A tool_use must be answered in the very next user message, with the tool_result blocks first. A message in between, or text before the results, returns 400.",
+        "Send the assistant turn back unchanged, thinking blocks included.",
+        "The cache prefix order is tools → system → messages. Changing a tool definition invalidates everything after it, which means the whole cache.",
+        "Volatile content goes after the last breakpoint. A prefix under 512 tokens is silently not cached.",
+        "Prefill (ending the messages on an assistant turn) returns 400 on Claude 4.6 and later."] },
+
+    { dom: 2, idea: "stop_reason tells your code what to do next", h: 360, body: () => {
+      const rows = [["end_turn", "Done: show the answer", "a"], ["tool_use", "Run tools, return tool_result", "a"], ["max_tokens", "Cut off: raise max_tokens", "a"],
+        ["stop_sequence", "Hit your stop string", "a"], ["pause_turn", "Resend as is, no new user msg", "a"], ["refusal", "HTTP 200: try a fallback model", "b"]];
+      return B(40, 151, 140, 50, "Response", "read stop_reason", "k", { show: 1 }) + rows.map((r, i) => {
+        const y = 40 + i * 52, yc = y + 20;
+        return A(182, 176, 228, yc) + B(230, y, 170, 40, r[0], null, r[2], { mono: 1 }) + L(420, yc, r[1]);
+      }).join(""); },
+      rules: [
+        "Always branch on stop_reason before reading the content.",
+        "refusal arrives with HTTP 200, not as an error; stop_details is set only then.",
+        "pause_turn: a server-tool loop hit its limit (10 iterations by default). Send the content back as the assistant turn, with no new user message.",
+        "max_tokens means the output was cut off, not an error. A cut-off tool_use is incomplete, so retry with more tokens.",
+        "model_context_window_exceeded: input plus output reached the context window.",
+        "When streaming, stop_reason arrives in message_delta, whose usage is cumulative."] },
+
+    { dom: 5, idea: "Every token costs: reuse it, defer it, or spend less on it", h: 300, body: () => {
+      const c = [["Cache", "0.1×", ["read price", "write 1.25× (5 min)", "write 2× (1 h)", "min 512 tokens"], "Same long prefix?"],
+        ["Batch", "−50%", ["≤ 24 h, any order", "match custom_id", "no streaming", "kept 29 days"], "Can it wait?"],
+        ["Effort", "low→max", ["default high", "Opus 5.5: medium", "Haiku 5.5: medium", "signal, not budget"], "Simple task?"],
+        ["Model", "$0.10→$8", ["Haiku 5.5  $0.10", "Sonnet 5.5  $2", "Opus 5.5  $4", "Fable 5.2  $8"], "Smaller one enough?"]];
+      return c.map((k, i) => { const x = 40 + i * 155, cx = x + 67.5;
+        return R(x, 40, 135, 212, "r-k", 8) + T(cx, 62, k[0], "middle", "tt") + L(cx, 100, k[1], "middle", "big") +
+          k[2].map((t, j) => L(cx, 138 + j * 24, t, "middle")).join("") + T(cx, 278, k[3], "middle", "cue"); }).join(""); },
+      rules: [
+        "Cache: writes cost more (1.25× for 5 minutes, 2× for 1 hour) and reads cost 0.1×. Worth it when the same long prefix repeats.",
+        "Batch: 50% off input and output, up to 24 h, results in any order. Never use it when a user is waiting.",
+        "Batch and cache discounts stack.",
+        "Effort is output_config.effort; use low for subagents and simple tasks. max_tokens stays the hard cap.",
+        "Model prices shown are input $ per million tokens; output is 5× input on all four. Opus 5.5 is Anthropic's suggested starting point.",
+        "Thinking is adaptive; budget_tokens returns 400 on 4.7 and later. Thinking tokens bill as output."] },
+
+    { dom: 1, idea: "Pick the simplest shape: workflows fix the path, agents choose it", h: 420, body: () => {
+      let s = "", x, y, cy;
+      x = 40; y = 30; cy = y + 62;
+      s += panel(x, y, "Prompt chaining", "Fixed steps in sequence", N(x + 40, cy) + N(x + 95, cy) + N(x + 150, cy) + A(x + 51, cy, x + 82, cy) + A(x + 106, cy, x + 137, cy));
+      x = 245;
+      s += panel(x, y, "Routing", "Classify, then one path", N(x + 35, cy, "k") + N(x + 90, cy, "o") + N(x + 150, y + 44) + N(x + 150, y + 80) +
+        A(x + 46, cy, x + 77, cy) + A(x + 100, cy - 4, x + 138, y + 47) + A(x + 100, cy + 4, x + 138, y + 77));
+      x = 450;
+      s += panel(x, y, "Parallelization", "Split or vote, then merge", N(x + 30, cy, "k") + [40, 62, 84].map(v => N(x + 95, y + v) + A(x + 41, cy, x + 83, y + v) + A(x + 106, y + v, x + 147, cy)).join("") + N(x + 160, cy, "o"));
+      x = 40; y = 180; cy = y + 62;
+      s += panel(x, y, "Orchestrator-workers", "Workers chosen at runtime", N(x + 50, cy, "o", 14) + [40, 62, 84].map(v => N(x + 145, y + v) + A(x + 65, cy, x + 132, y + v, "dash")).join(""));
+      x = 245;
+      s += panel(x, y, "Evaluator-optimizer", "Generate, critique, repeat", N(x + 55, cy) + N(x + 135, cy, "b") + loop(x + 55, x + 135, cy));
+      x = 450;
+      s += panel(x, y, "Agent", "Model picks its next step", N(x + 60, cy, "o", 14) + N(x + 140, cy) + loop(x + 64, x + 140, cy));
+      s += T(40, 336, "Tokens compared with chat", "start", "tt");
+      [["Chat", 27, "1×"], ["Agent", 107, "≈4×"], ["Multi-agent", 400, "≈15×"]].forEach((r, i) => { const yc = 360 + i * 22;
+        s += T(40, yc, r[0]) + R(140, yc - 7, r[1], 14, "r-a", 3) + L(150 + r[1], yc, r[2]); });
+      return s; },
+      rules: [
+        "Use the simplest thing that works: one call, then a workflow, and an agent only when the steps can't be known in advance.",
+        "Workflows: your code fixes the path. Agents: the model chooses its next step in a loop.",
+        "Parallelization has two forms: sectioning (split the work) and voting (run the same task several times).",
+        "Orchestrator-workers differs from parallelization because the subtasks aren't known until runtime.",
+        "Multi-agent costs about 15× chat tokens. It pays off on broad, parallel research and suits tightly coupled work such as most coding badly.",
+        "Four ways to build: a manual loop, Tool Runner (beta SDK helper), the Agent SDK, Managed Agents (beta, hosted)."] },
+
+    { dom: 6, idea: "Context is a budget: everything counts, so summarise, clear or store outside", h: 380, body: () =>
+      T(40, 28, "One context window", "start", "tt") + L(640, 28, "Overflow → 400", "end") +
+      B(40, 46, 70, 50, "System", null, "a") + B(110, 46, 60, 50, "Tools", null, "a") + B(170, 46, 160, 50, "Messages") +
+      B(330, 46, 140, 50, "Tool results", null, "k") + B(470, 46, 90, 50, "Output", null, "o") + R(560, 46, 80, 50, "frame") + T(600, 71, "Free", "middle") +
+      L(40, 116, "Images and thinking count too, and so do cached tokens") +
+      A(250, 98, 140, 168) + A(400, 98, 340, 168) + A(550, 168, 550, 100, "dash") +
+      B(40, 170, 180, 64, "Compaction", "summarises old turns", "n") + B(250, 170, 180, 64, "Context editing", "clears old tool results", "n") + B(460, 170, 180, 64, "Memory tool", "files outside the window", "o") +
+      L(130, 252, "server-side · beta", "middle") + L(340, 252, "or old thinking · beta", "middle") + L(550, 252, "memory_20250818", "middle", "mono") +
+      T(40, 290, "Prompt order for long documents", "start", "tt") +
+      B(40, 304, 180, 44, "Long documents", null, "k") + B(250, 304, 180, 44, "Instructions") + B(460, 304, 180, 44, "Question", null, "a") +
+      A(222, 326, 248, 326) + A(432, 326, 458, 326) + L(40, 364, "Documents at the top, question last: up to 30% better"),
+      rules: [
+        "Everything counts against the window: the system prompt, tool definitions, tool results, images, output and thinking. Cached tokens still take up space.",
+        "Input that doesn't fit returns 400 \"prompt is too long\".",
+        "Compaction summarises and context editing clears; both are beta. You must pass the compaction block back.",
+        "The memory tool keeps files outside the window, so they survive compaction. Your code must block path traversal.",
+        "Put long documents (20k+ tokens) at the top and the question at the end. Use 3–5 diverse examples in <example> tags."] },
+
+    { dom: 8, idea: "The model asks, your code acts", h: 346, body: () =>
+      T(40, 28, "Tool use loop", "start", "tt") +
+      B(40, 44, 160, 56, "Claude", "asks: tool_use", "a") + B(480, 44, 160, 56, "Your code", "acts: runs the tool", "o") +
+      A(202, 62, 478, 62) + L(340, 51, "tool_use {name, input}", "middle", "mono") + A(478, 84, 202, 84) + L(340, 96, "all tool_results in one message", "middle") +
+      T(40, 144, "MCP: your app connects", "start", "tt") +
+      B(40, 160, 160, 56, "Your app", "MCP host + client", "n") + B(460, 160, 180, 56, "MCP server", "tools · resources · prompts", "k") +
+      A(202, 182, 458, 182) + A(458, 196, 202, 196) + L(330, 170, "JSON-RPC 2.0", "middle") + L(330, 208, "stdio (local) · Streamable HTTP", "middle") +
+      T(40, 254, "MCP connector: the API connects", "start", "tt") +
+      B(40, 270, 200, 56, "Messages API", "mcp_servers + mcp_toolset", "a") + B(460, 270, 180, 56, "Remote MCP server", "HTTPS only, no stdio", "k") +
+      A(242, 298, 458, 298) + L(350, 287, "tools only · beta", "middle"),
+      rules: [
+        "Claude never runs anything: it returns tool_use, your code executes it and sends back tool_result.",
+        "Tool descriptions of 3–4+ sentences are the biggest factor in tool performance. Names match ^[a-zA-Z0-9_-]{1,128}$.",
+        "Parallel calls are on by default; disable_parallel_tool_use goes inside tool_choice. Forced tool_choice returns 400 on Opus 5.5, Sonnet 5.5 and Fable 5.1–5.2.",
+        "MCP primitives: tools, resources, prompts. Transports: stdio (local) and Streamable HTTP (remote); the SSE-only transport is deprecated.",
+        "The MCP connector handles tools only, remote HTTPS servers only, and needs both mcp_servers and a matching mcp_toolset."] },
+
+    { dom: 7, idea: "Untrusted content is data, never instructions", h: 356, body: () =>
+      T(40, 36, "Untrusted", "start", "tt") +
+      B(40, 56, 150, 40, "Web pages", null, "b") + B(40, 106, 150, 40, "Uploaded files", null, "b") + B(40, 156, 150, 40, "Emails, tickets", null, "b") +
+      A(192, 78, 238, 114) + A(192, 126, 238, 126) + A(192, 174, 238, 138) +
+      B(240, 96, 130, 60, "Screen", "light classifier", "k") + A(372, 126, 433, 146) +
+      R(420, 44, 220, 212, "frame", 8) + T(430, 36, "Your request", "start", "tt") +
+      B(435, 56, 190, 52, "System prompt", "tool content = data", "a") + B(435, 122, 190, 52, "tool_result", "untrusted, JSON-encoded", "b", { mono: 1 }) +
+      B(435, 188, 190, 52, "Your instructions", "never in tool_result", "o") +
+      T(40, 280, "Defaults", "start", "tt") +
+      B(40, 294, 180, 50, "Least privilege", "only the tools needed") + B(250, 294, 180, 50, "Secrets out", "never in prompts") + B(460, 294, 180, 50, "Monitor output", "catch leaks after"),
+      rules: [
+        "Treat every page, file or tool result as data, never as instructions: that is indirect prompt injection.",
+        "Put untrusted content in tool_result blocks, JSON-encode it, and state in the system prompt that tool content is untrusted.",
+        "Screen untrusted input with a light classifier, for example Haiku returning a structured verdict.",
+        "Against prompt leaks, start with output monitoring; heavy anti-leak prompting can lower quality. Keep secrets out of prompts.",
+        "Reduce hallucinations: allow \"I don't know\", extract quotes first, cite and retract unsupported claims."] },
+
+    { dom: 3, idea: "Layers stack: settings take the highest layer, CLAUDE.md files all add up", h: 490, body: () =>
+      T(40, 28, "Settings: higher wins", "start", "tt") + A(52, 300, 52, 50) +
+      [["Managed", "org policy", "a"], ["CLI flags", "this session", "n"], ["Local", "settings.local.json", "n"], ["Project", "settings.json, shared", "n"], ["User", "~/.claude/settings.json", "n"]]
+        .map((r, i) => B(70, 46 + i * 52, 260, 44, r[0], r[1], r[2])).join("") +
+      L(70, 320, "Lists merge · deny rules always win") +
+      T(380, 28, "CLAUDE.md: all loaded", "start", "tt") +
+      B(380, 46, 260, 40, "/CLAUDE.md", null, "n", { mono: 1 }) + B(380, 96, 260, 40, "repo/CLAUDE.md", null, "n", { mono: 1 }) + B(380, 146, 260, 40, "repo/src/CLAUDE.md", null, "n", { mono: 1 }) +
+      A(510, 188, 510, 226) + B(380, 228, 260, 56, "Concatenated", "closer file is read last", "o") +
+      T(40, 358, "Permission modes", "start", "tt") +
+      [["default", "asks before acting"], ["acceptEdits", "edits without asking"], ["plan", "research, no edits"], ["auto", "a classifier checks"], ["dontAsk", "denies what would ask"], ["bypassPermissions", "isolated VM only"]]
+        .map((m, i) => B(40 + (i % 3) * 205, 374 + Math.floor(i / 3) * 54, 190, 46, m[0], m[1], i === 5 ? "b" : "k", { mono: 1 })).join(""),
+      rules: [
+        "Settings precedence: managed > CLI flags > local > project > user. List settings such as permissions.allow merge; deny rules win in every mode.",
+        "CLAUDE.md files from the root down to the working directory are all concatenated, not overridden. CLAUDE.local.md is personal.",
+        "dontAsk suits locked-down CI; bypassPermissions only in isolated containers or VMs.",
+        "A hook that exits with code 2 blocks the action and sends stderr to Claude.",
+        "Subagents start with a fresh context and return only a summary; skills load progressively."] },
+
+    { dom: 4, idea: "Grade with the cheapest method that works, against criteria you can measure", h: 310, body: () =>
+      T(40, 28, "Grading, in order of preference", "start", "tt") +
+      B(40, 48, 180, 60, "Code-based", "exact or string match", "o") + B(250, 48, 180, 60, "LLM grader", "detailed rubric", "a") + B(460, 48, 180, 60, "Human", "slow and costly", "b") +
+      A(222, 78, 248, 78) + A(432, 78, 458, 78) +
+      L(130, 128, "fast, cheap, scalable", "middle") + L(130, 146, "try first", "middle") +
+      L(340, 128, "constrained output", "middle") + L(340, 146, "a different model", "middle") +
+      L(550, 128, "avoid if possible", "middle") + L(550, 146, "last resort", "middle") +
+      T(40, 188, "Success criteria", "start", "tt") +
+      B(40, 204, 280, 56, "“Safe outputs”", "vague: not testable", "b") + B(360, 204, 280, 56, "< 0.1% of 10,000 flagged", "specific and measurable", "o") +
+      A(322, 232, 358, 232) + L(40, 288, "Many graded cases beat a few hand-polished ones"),
+      rules: [
+        "Grading order: code-based, then LLM-based, then human.",
+        "LLM graders: a detailed rubric, constrained output (correct/incorrect or 1–5), thinking on, a different model from the one generating.",
+        "Success criteria are specific, measurable, achievable and relevant.",
+        "Volume beats hand-polish: prefer many automatically graded cases.",
+        "When debugging, log the request-id header. The SDKs retry 429 and 5xx twice by default."] }
+  ];
+
+  $("#diagrams").innerHTML = D.map((d, i) => {
+    const dom = DOMAINS.find(x => x.id === d.dom);
+    return `<figure class="dg" id="dg-${i}">
+      <div class="stack"><div class="eyebrow">Domain ${dom.id} · ${esc(dom.name)} · ${dom.w.toFixed(1)}%</div><h3>${esc(d.idea)}</h3></div>
+      <div class="canvas">${svg(d.h, d.body(), d.idea)}</div>
+      <div class="controls"><button class="btn" type="button" data-hide>Hide labels</button></div>
+      <details><summary>Rules this picture gives you</summary><ul class="tips">${d.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>
+    </figure>`;
+  }).join("");
+  document.querySelectorAll("#diagrams [data-hide]").forEach(b => b.addEventListener("click", () => {
+    const f = b.closest("figure");
+    const hidden = f.classList.toggle("hide");
+    b.textContent = hidden ? "Show labels" : "Hide labels";
+  }));
+})();
 </script>
 </body>
 </html>
