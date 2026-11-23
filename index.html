@@ -189,16 +189,71 @@ select { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); b
         <li>Score report: pass/fail, a scaled score and your percent correct per domain. Retakes after 14, 30, then 90 days; up to 4 attempts per 12 months.</li>
       </ul>
     </div>
-    <p class="note">Source: the official exam guide (v1.0, effective July 2026), found as a PDF on a course-hosting site rather than on anthropic.com. Its content matches what prep sites report. Product details (model names, defaults, prices) change fast; the exam targets the July 2026 state, so learn the <i>reasons</i> behind each choice rather than exact numbers.</p>
+    <p class="note">Source: the official exam guide (v1.0, effective July 2026), found as a PDF on a course-hosting site rather than on anthropic.com. Its content matches what prep sites report. Product details (model names, defaults, prices) change fast; the exam targets the July 2026 state, so learn the <i>reasons</i> behind each choice first. The guide's “Exact facts” lists add the specifics, checked against Anthropic's documentation on 23 November 2026; where a newer model changed a default, the fact says which model.</p>
   </section>
 
   <!-- GUIDE -->
   <section class="view" id="view-guide" hidden>
     <div class="stack">
       <h2>Study guide, by weight</h2>
-      <p class="muted">Each domain lists its blueprint skills, what to know cold, and a table of question cues with the usual answer and the trap answer.</p>
+      <p class="muted">Each domain lists its blueprint skills, what to know cold, the exact facts, and a table of question cues with the usual answer and the trap answer. Look-alike pairs and the top 25 traps follow the domains.</p>
     </div>
     <div class="stack" id="guide"></div>
+
+    <div class="stack">
+      <h2>Look-alike pairs</h2>
+      <p class="muted">Exam options often put two real mechanisms side by side. Know what separates them.</p>
+      <div class="tablebox"><table>
+        <tr><th>A</th><th>B</th><th>The difference</th></tr>
+        <tr><td>Tool Runner</td><td>Claude Agent SDK</td><td>A loop over your own tools vs Claude Code's full harness with built-in tools. You host both.</td></tr>
+        <tr><td>Agent SDK</td><td>Managed Agents</td><td>You host the loop vs Anthropic hosts the loop and the sandbox.</td></tr>
+        <tr><td>Workflow</td><td>Agent</td><td>Predefined code paths vs the model directs its own steps.</td></tr>
+        <tr><td>Parallelization</td><td>Orchestrator-workers</td><td>Subtasks known up front vs decided at runtime.</td></tr>
+        <tr><td>Compaction</td><td>Context editing</td><td>Summarises the history vs clears old tool results or thinking.</td></tr>
+        <tr><td><code>max_tokens</code></td><td>Effort</td><td>Hard per-response cap vs a behavioural signal.</td></tr>
+        <tr><td>Strict tool use</td><td>JSON outputs</td><td>Valid tool <i>inputs</i> vs a valid final <i>response</i> (<code>output_config.format</code>).</td></tr>
+        <tr><td>Client tool</td><td>Server tool</td><td>Your code runs it and returns <code>tool_result</code> vs Anthropic runs it, nothing to return.</td></tr>
+        <tr><td>MCP connector (API)</td><td>MCP in Claude Code</td><td>Remote, tools only vs stdio or HTTP, with resources and prompts.</td></tr>
+        <tr><td>CLAUDE.md</td><td>Hook or deny rule</td><td>Guidance Claude may not follow vs enforced in code.</td></tr>
+        <tr><td>Skill</td><td>Subagent</td><td>Instructions loaded on demand into the same context vs a separate context window.</td></tr>
+        <tr><td>Batch</td><td>Streaming</td><td>Cheap and asynchronous vs real-time and interactive.</td></tr>
+        <tr><td>5-minute cache</td><td>1-hour cache</td><td>1.25× write vs 2× write; 1 hour for sparse traffic and batches.</td></tr>
+        <tr><td>Refusal</td><td>Error</td><td>HTTP 200 with <code>stop_reason: "refusal"</code> vs a 4xx or 5xx.</td></tr>
+        <tr><td>stdio</td><td>Streamable HTTP</td><td>Local subprocess, one client vs remote, many clients, OAuth.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="stack">
+      <h2>Top 25 traps</h2>
+      <p class="muted">Reread these on the morning of the exam.</p>
+      <ol class="tips">
+        <li>The system prompt is a top-level parameter, never <code>messages[0]</code>.</li>
+        <li>Prefill returns 400 on Claude 4.6 and later.</li>
+        <li>A refusal is an HTTP 200: check <code>stop_reason</code> on every response.</li>
+        <li><code>max_tokens</code> stop = truncated output; don't parse it.</li>
+        <li><code>pause_turn</code>: send the content back unchanged, no new user message.</li>
+        <li>Every <code>tool_use</code> needs a <code>tool_result</code>, results first, nothing in between.</li>
+        <li>All parallel tool results go in one user message.</li>
+        <li><code>disable_parallel_tool_use</code> lives inside <code>tool_choice</code>.</li>
+        <li>Forced <code>tool_choice</code> (<code>any</code> / <code>tool</code>) returns 400 on Opus 5.5, Sonnet 5.5, Fable 5.1–5.2.</li>
+        <li><code>budget_tokens</code> returns 400 on Claude 4.7 and later; use adaptive thinking and effort.</li>
+        <li>Thinking tokens bill as output and count toward <code>max_tokens</code>.</li>
+        <li>Pass thinking blocks back unchanged in tool loops.</li>
+        <li>Cache order is tools → system → messages; volatile content goes last.</li>
+        <li>Too short to cache = silently uncached (both cache fields 0).</li>
+        <li>Changing the tools invalidates the whole cache.</li>
+        <li>Cache write 1.25× (5 min) or 2× (1 h), read 0.1×.</li>
+        <li>Batch: 50% off, 24 h, results kept 29 days, any order (<code>custom_id</code>), no streaming.</li>
+        <li>Effort defaults to medium on Opus 5.5 and Haiku 5.5, high elsewhere.</li>
+        <li>Structured outputs with citations returns 400.</li>
+        <li>In a stream, <code>stop_reason</code> arrives in <code>message_delta</code>.</li>
+        <li>The SDKs retry twice by default (429, 5xx, connection errors).</li>
+        <li>MCP connector: tools only, remote only, needs both <code>mcp_servers</code> and <code>mcp_toolset</code>.</li>
+        <li>Untrusted content goes in <code>tool_result</code> and is treated as data; least privilege for tools.</li>
+        <li>Multi-agent costs about 15× chat tokens: only for valuable, parallel work.</li>
+        <li>Simplest thing first; add agentic complexity only when evals show it helps.</li>
+      </ol>
+    </div>
   </section>
 
   <!-- PRACTICE -->
@@ -354,6 +409,12 @@ const DOMAINS = [
       "<b>Frameworks:</b> LangGraph (graph or state machine, checkpoints), Strands (model-driven agent SDK from AWS), PydanticAI (type-safe agents, validated outputs). They remove loop boilerplate but can hide the real prompts and responses; know what runs underneath.",
       "<b>Memory:</b> the context window is short-term; files, a memory tool or a database give persistence across sessions."
     ],
+    facts: [
+      "Token cost: agents use about 4× the tokens of chat, multi-agent systems about 15× (Anthropic's research system). Multi-agent pays off on breadth-first, parallel work; it fits tightly coupled work and most coding badly.",
+      "Scale effort to the task: simple fact-finding = 1 agent, 3–10 tool calls. Each subagent brief needs an objective, an output format, tool guidance and boundaries.",
+      "Agent SDK: Python and TypeScript (other languages run <code>claude -p</code> as a subprocess). Managed Agents (beta): Agent (versioned config, created once, referenced by ID) → Environment → Session → Events over SSE; not ZDR/HIPAA except self-hosted environments.",
+      "Tool Runner: a beta helper in the regular SDK (<code>client.beta.messages.tool_runner</code>); it wraps tool exceptions as <code>is_error</code> results and has no built-in tools."
+    ],
     cues: [
       ["Steps are fixed and known", "Prompt chain with gates", "Autonomous agent"],
       ["Distinct input categories", "Routing", "One giant prompt"],
@@ -376,6 +437,15 @@ const DOMAINS = [
       "<b>Interfaces read instructions differently.</b> CLAUDE.md is read by Claude Code (and by the Agent SDK when told to load settings), not by a direct API call; an API app needs its own system prompt.",
       "<b>Configuration is code.</b> Pin model versions, version prompts, commit <code>.claude/settings.json</code> and CLAUDE.md, review changes. A prompt edited in production is a deployment: eval, canary, rollback, then monitor (errors, latency, cost, sampled quality)."
     ],
+    facts: [
+      "<code>refusal</code> comes back as <b>HTTP 200</b>; <code>stop_details</code> (with a category) is non-null only then. Retry on a fallback model.",
+      "<code>pause_turn</code>: the server-tool loop hit its limit (default 10 iterations). Send the content back unchanged as the assistant turn, same tools, no new user message.",
+      "Prefill (ending <code>messages</code> on an assistant turn) returns <b>400</b> on Claude 4.6 and later. Use structured outputs or instructions instead.",
+      "Total input = <code>input_tokens</code> + <code>cache_creation_input_tokens</code> + <code>cache_read_input_tokens</code>. Streaming: <code>stop_reason</code> arrives in <code>message_delta</code> (usage there is cumulative); deltas are <code>text_delta</code>, <code>input_json_delta</code> (accumulate <code>partial_json</code>, parse at block stop), <code>thinking_delta</code>, <code>signature_delta</code>.",
+      "Batches: up to 100,000 requests or 256 MB; most finish within 1 h, unfinished requests expire at 24 h; results kept <b>29 days</b>; result types <code>succeeded</code> / <code>errored</code> / <code>canceled</code> / <code>expired</code> (only succeeded is billed); no <code>stream</code>; discounts stack with caching.",
+      "Structured outputs: <code>output_config.format</code> with <code>type: \"json_schema\"</code>; objects need <code>additionalProperties: false</code>; no recursion, <code>oneOf</code> or min/max constraints; <b>400 if citations are enabled</b>.",
+      "Limits: Messages 128 MB, Batch 256 MB, Files 500 MB (413 beyond). Up to 600 images or PDF pages per request (100 on 200k-context models). <code>metadata.user_id</code> must be an opaque ID, never a name, e-mail or phone."
+    ],
     cues: [
       ["Overnight, non-urgent, cost matters", "Message Batches API", "Parallel synchronous calls"],
       ["A user watches the answer appear", "Streaming", "Batch"],
@@ -394,6 +464,14 @@ const DOMAINS = [
       "<b>Sessions:</b> <code>--continue</code> resumes the latest, <code>--resume</code> picks one; <code>/compact</code> summarises; <code>/clear</code> starts fresh. Resuming restores the conversation, not every piece of runtime state.",
       "<b>Headless:</b> <code>claude -p \"task\" --output-format json</code> (or <code>text</code>, <code>stream-json</code>) for CI and scripts. Permission modes include default, acceptEdits, plan, auto and bypassPermissions."
     ],
+    facts: [
+      "CLAUDE.md files from the filesystem root down to the working directory are <b>concatenated</b>, not overridden; closer files are read last. <code>CLAUDE.local.md</code> is personal. Imports go at most 4 hops deep. Keep each file under about 200 lines.",
+      "List settings such as <code>permissions.allow</code> <b>merge</b> across files; single values take the highest-precedence file. Deny rules apply in every mode, even <code>bypassPermissions</code>.",
+      "Permission modes: default, <code>acceptEdits</code>, <code>plan</code> (research, no edits until the plan is approved), <code>auto</code> (a classifier checks actions), <code>dontAsk</code> (anything that would prompt is denied: locked-down CI), <code>bypassPermissions</code> (isolated containers or VMs only).",
+      "Hooks: a command hook that exits with <b>code 2 blocks</b> the action (stderr goes to Claude); PreToolUse can also return JSON <code>permissionDecision</code> allow / deny / ask. Matchers: <code>Edit|Write</code>, regex such as <code>mcp__server__.*</code>.",
+      "MCP scopes: local (default, in <code>~/.claude.json</code>), project (<code>.mcp.json</code>, shared, asks for approval), user. Add with <code>claude mcp add --transport http|stdio …</code>.",
+      "Subagents: <code>.claude/agents/</code> (project) beats <code>~/.claude/agents/</code> (user). A subagent starts with a fresh context and returns only its summary. Built-ins: Explore, Plan, general-purpose."
+    ],
     cues: [
       ["Run in CI and parse the result", "claude -p … --output-format json", "Interactive session"],
       ["Team convention for this repo", "Project CLAUDE.md, committed", "User CLAUDE.md"],
@@ -407,6 +485,12 @@ const DOMAINS = [
       "<b>Recovery:</b> don't retry 4xx except 429; fix the request. Retry 429, 5xx and 529 with exponential backoff and jitter, honouring <code>retry-after</code>. Fall back or queue when overloaded.",
       "<b>Traces</b> (each request, tool call, tool result, tokens, latency) show <i>where</i> it broke; tests only show <i>that</i> it broke. Reproduce with the exact inputs.",
       "<b>Evals:</b> representative cases with expected outcomes; code-graded where possible, LLM-graded with a rubric otherwise, humans to calibrate. Run them on every prompt or model change, several samples per case."
+    ],
+    facts: [
+      "Error types: 400 invalid_request · 401 authentication · 402 billing · 403 permission · 404 not_found · 409 conflict · 413 request_too_large · 429 rate_limit · 500 api_error · 504 timeout · 529 overloaded. The SDKs retry connection errors, 429 and 5xx <b>twice by default</b> with backoff, honouring <code>retry-after</code>.",
+      "Log the <code>request-id</code> response header for support. A 429 caused by a spend cap has no <code>retry-after</code> and keeps failing until access resumes. For requests that could run over 10 minutes, stream or use Batches (504 otherwise).",
+      "Grading, in order of preference: code-based (exact or string match) → LLM-based (detailed rubric, constrained output such as correct/incorrect or 1–5, grader with thinking on, a different model from the one generating) → human (slow and costly; avoid if possible). Volume of cases beats hand-polish.",
+      "Success criteria are specific, measurable, achievable and relevant: not “safe outputs” but “under 0.1% of 10,000 outputs flagged by the toxicity filter”."
     ],
     cues: [
       ["400 right after a code change", "Inspect the request payload", "Retry"],
@@ -426,6 +510,14 @@ const DOMAINS = [
       "<b>Usage tracking:</b> <code>input_tokens</code>, <code>output_tokens</code>, <code>cache_creation_input_tokens</code>, <code>cache_read_input_tokens</code>. Use <code>count_tokens</code> to budget before sending. Cost = requests × (input × price_in + output × price_out).",
       "<b>Technical fundamentals:</b> the SDKs wrap the REST API and add typed errors, automatic retries, timeouts and streaming helpers. SSE is one-way, server to client; WebSocket is two-way."
     ],
+    facts: [
+      "Current lineup (Nov 2026; all 1M context, 128K output): Fable 5.2 ($8/$40, hardest reasoning), Opus 5.5 ($4/$20, Anthropic's suggested starting point), Sonnet 5.5 ($2/$10), Haiku 5.5 ($0.10/$0.50). Anthropic: tuning effort is often a better lever than switching models.",
+      "Cache prices vs base input: 5-minute write <b>1.25×</b>, 1-hour write <b>2×</b>, read <b>0.1×</b> (cheaper still on the newest models). Up to 4 breakpoints, or one top-level <code>cache_control</code> for automatic caching.",
+      "A prompt below the minimum cacheable length (512 tokens on current models, up to 4,096 on older ones) is <b>silently not cached</b>: both cache usage fields stay 0. Changing tool definitions invalidates the whole cache; <code>tool_choice</code>, images and thinking settings invalidate the messages part. Pre-warm with <code>max_tokens: 0</code>.",
+      "Effort: <code>output_config.effort</code> = low · medium · high · xhigh · max. Default high, but <b>medium on Opus 5.5 and Haiku 5.5</b>; <code>low</code> for subagents and simple tasks. It is a signal, not a budget: <code>max_tokens</code> stays the hard cap.",
+      "Thinking: <code>{type: \"adaptive\"}</code>; the old <code>budget_tokens</code> returns 400 on Claude 4.7 and later. Thinking tokens bill as output and count toward <code>max_tokens</code> even when not shown. Pass thinking blocks back unchanged in tool loops.",
+      "<code>count_tokens</code> is free and an estimate, with its own rate limit. Fast mode (Opus 5.5): up to 2.5× faster output at 2× the price, not available in batches."
+    ],
     cues: [
       ["Millions of short classifications, low latency", "Haiku", "Opus “for quality”"],
       ["Same long prefix on every call", "Prompt caching", "Shortening the prompt"],
@@ -444,6 +536,12 @@ const DOMAINS = [
       "<b>Context drift:</b> in long sessions early instructions lose weight. Re-anchor with compaction that keeps the constraints, or a fresh session seeded with a summary.",
       "<b>Structured outputs</b> (JSON schema, strict tools) guarantee the shape, not the truth. Validate semantically (totals, ranges, references), parse defensively, check <code>stop_reason</code> first, and be skeptical of confident claims that matter."
     ],
+    facts: [
+      "3–5 diverse examples in <code>&lt;example&gt;</code> tags. Long documents (20k+ tokens) at the top, question at the end: up to 30% better in Anthropic's tests.",
+      "Everything counts against the window: system prompt, tool definitions, tool results, images, output and thinking. Cached tokens still occupy it. Input that doesn't fit → 400 “prompt is too long”.",
+      "Compaction (beta) <i>summarises</i> older turns on the server (threshold default 150k input tokens); you must pass the <code>compaction</code> block back. Context editing (beta) <i>clears</i> old tool results (<code>clear_tool_uses_20250919</code>) or thinking (<code>clear_thinking_20251015</code>).",
+      "Memory tool <code>memory_20250818</code>: client-side files under <code>/memories</code> that survive compaction; your code must block path traversal."
+    ],
     cues: [
       ["Format is inconsistent", "Examples + explicit schema", "Repeating the rule in capitals"],
       ["JSON valid, values wrong", "Semantic validation", "Stricter schema only"],
@@ -461,6 +559,12 @@ const DOMAINS = [
       "<b>Secrets:</b> never in prompts, client-side code, CLAUDE.md or the repo. Server-side in a secret manager or environment variables; one key per environment or workspace; rotate; monitor usage and set spend limits; revoke on leak.",
       "<b>Hooks:</b> a PreToolUse hook can inspect and block a tool call (in Claude Code, exit code 2 or a deny decision, with the reason sent back to Claude). That is where absolute prohibitions belong."
     ],
+    facts: [
+      "Indirect prompt injection: put untrusted content in <code>tool_result</code> blocks, JSON-encode it, state in the system prompt that tool content is untrusted data, keep your own instructions out of tool results, screen it with a light classifier (for example Haiku returning a structured verdict).",
+      "Hallucinations: allow “I don't know”, extract quotes before answering, cite and retract unsupported claims. These reduce errors; they don't eliminate them.",
+      "Prompt-leak defences in the prompt can lower quality: start with output monitoring and post-processing, and keep secrets out of prompts altogether.",
+      "Not ZDR-eligible: the MCP connector and Managed Agents (except self-hosted environments)."
+    ],
     cues: [
       ["Hidden instructions in a page", "Isolate untrusted content + guardrails", "“Tell the model to ignore it”"],
       ["Must never run X", "PreToolUse hook / deny rule", "Line in CLAUDE.md"],
@@ -477,6 +581,15 @@ const DOMAINS = [
       "<b>Approval pattern:</b> the harness pauses risky calls for human confirmation before running them.",
       "<b>MCP:</b> a host application runs MCP clients, each connected to a server. Primitives: <i>tools</i> (model-controlled actions), <i>resources</i> (application-controlled data), <i>prompts</i> (user-selected templates). Transports: <i>stdio</i> for a local subprocess on the same machine; <i>Streamable HTTP</i> for a remote, shared server.",
       "<b>Picking a mechanism:</b> first ask whether something must execute against an external system. No → Skill (packaged know-how, loaded on demand). Yes → built-in tool if one already does it, custom tool for one app, MCP server when several apps or clients must share it and it's maintained independently."
+    ],
+    facts: [
+      "Tool names match <code>^[a-zA-Z0-9_-]{1,128}$</code>. Anthropic asks for descriptions of 3–4+ sentences: “by far the most important factor in tool performance”.",
+      "<b>400 errors:</b> a <code>tool_use</code> with no <code>tool_result</code>, any message between the two turns, text <i>before</i> the results in the user message. Text after the results is allowed but can cause empty <code>end_turn</code> replies.",
+      "Parallel calls are on by default: return all results in <b>one</b> user message. <code>disable_parallel_tool_use</code> goes inside <code>tool_choice</code>, not at the top level.",
+      "Forced <code>tool_choice</code> (<code>any</code> / <code>tool</code>) returns 400 on Opus 5.5, Sonnet 5.5 and Fable 5.1–5.2, and with manual extended thinking. Use <code>auto</code> + <code>strict: true</code> + an instruction naming the tool.",
+      "Tools cost input tokens: the definitions plus a tool system prompt the API adds (286 tokens on current models with <code>auto</code>).",
+      "MCP connector (Messages API, beta): <code>mcp_servers</code> plus a matching <code>mcp_toolset</code> in <code>tools</code>; <b>tools only, remote HTTPS servers only</b>, no stdio.",
+      "MCP's data layer is JSON-RPC 2.0: <code>tools/list</code>, <code>tools/call</code>, <code>resources/read</code>, <code>prompts/get</code>. The SSE-only transport is deprecated in favour of Streamable HTTP."
     ],
     cues: [
       ["Reusable across several apps", "MCP server", "Logic copied into each prompt"],
@@ -728,7 +841,66 @@ const Q = [
     x: "Fewer, sharper tools, and load only the ones the task needs." },
   { id: "8-9", d: 8, q: "A tool deletes customer records. How should the harness handle calls to it?",
     o: ["Approval pattern: pause for human confirmation before executing, with a credential scoped to what's needed", "Execute immediately, since Claude asked", "Write “be careful” in the description", "Hide the tool's real name"], a: [0],
-    x: "Irreversible actions get a human gate enforced by the harness." }
+    x: "Irreversible actions get a human gate enforced by the harness." },
+
+  // ---------- Added 23 Nov 2026: exact facts, checked against the docs ----------
+  { id: "2-25", d: 2, q: "Your integration logs every non-2xx response as an error. Users still get useless replies, and every logged status is 200. What is the integration most likely missing?",
+    o: ["Refusals arrive as HTTP 200 with stop_reason \"refusal\"; it never checks stop_reason", "Refusals arrive as HTTP 403, which the SDK hides", "Refusals arrive as HTTP 429 and are retried silently", "Refusals arrive as HTTP 500 and are retried silently"], a: [0],
+    x: "Safety refusals are normal 200 responses. Check stop_reason on every response; stop_details names the category, and a retry on a fallback model is the usual handling." },
+  { id: "2-26", d: 2, q: "A request using the server-side web search tool returns stop_reason \"pause_turn\". What should your code do?",
+    o: ["Append the response content unchanged as the assistant turn and send the request again with the same tools, without a new user message", "Treat the answer as complete", "Raise max_tokens and resend the original request", "Send a tool_result with is_error: true"], a: [0],
+    x: "pause_turn means the server-tool loop hit its iteration limit (10 by default). Sending the content back lets Claude continue where it stopped." },
+  { id: "2-27", d: 2, q: "Code that ends messages with an assistant turn containing \"{\" (to force JSON) starts failing with HTTP 400 after a move to a current model. Best fix?",
+    o: ["Use structured outputs (output_config.format with a JSON schema) instead of prefill", "Add the \"{\" to the system prompt instead", "Retry the request with backoff", "Lower max_tokens"], a: [0],
+    x: "Prefilling the last assistant turn returns 400 on Claude 4.6 and later. Structured outputs guarantee the JSON shape." },
+  { id: "2-28", d: 2, q: "Which statements about the Message Batches API are true?",
+    o: ["Results stay available for 29 days after the batch is created", "Results can come back in any order, so you match them by custom_id", "Each batched request can stream its response", "A batch has no size limit"], a: [0, 1],
+    x: "Results last 29 days and are unordered. Streaming isn't allowed in batches, and a batch is limited to 100,000 requests or 256 MB." },
+  { id: "3-5", d: 3, q: "permissions.allow lists Bash(npm test *) in ~/.claude/settings.json and Bash(npm run lint) in the project's .claude/settings.json. Which commands are allowed in that project?",
+    o: ["Both: list settings are merged across files", "Only npm run lint: the project file replaces the user file", "Only npm test: user settings win", "Neither until you run /permissions"], a: [0],
+    x: "Lists such as permissions.allow combine across settings files; only single values are taken from the highest-precedence file." },
+  { id: "3-6", d: 3, q: "A locked-down CI job runs Claude Code. Anything not pre-approved must be refused rather than waiting for a prompt nobody will answer. Which permission mode?",
+    o: ["dontAsk", "acceptEdits", "plan", "bypassPermissions"], a: [0],
+    x: "dontAsk allows reads and pre-approved tools and denies anything that would prompt. bypassPermissions would allow everything, which is only for isolated containers or VMs." },
+  { id: "3-7", d: 3, q: "A PreToolUse command hook must stop Claude Code from running a migration script and tell Claude why. How does the hook block the call?",
+    o: ["Exit with code 2 and write the reason to stderr", "Exit with code 0 and print \"blocked\"", "Exit with code 1", "Add a line to CLAUDE.md"], a: [0],
+    x: "Exit code 2 is a blocking error: the action stops and stderr is passed to Claude. Other non-zero codes are non-blocking errors. A PreToolUse hook can also return JSON with permissionDecision \"deny\"." },
+  { id: "3-8", d: 3, q: "~/.claude/CLAUDE.md says “use tabs” and the repository's ./CLAUDE.md says “use 2 spaces”. How does Claude Code load them?",
+    o: ["Both are loaded and concatenated; the project file comes later, closer to the work", "Only the project file is loaded", "Only the user file is loaded", "Claude Code refuses to start until the conflict is fixed"], a: [0],
+    x: "CLAUDE.md files are concatenated, not overridden; files closer to the working directory are read last. Fix real conflicts by editing one of them." },
+  { id: "3-9", d: 3, q: "The whole team should get the same MCP server when they open the repository in Claude Code. Where is it configured?",
+    o: [".mcp.json in the project root (project scope), committed", "~/.claude.json with the default local scope", "Each developer's environment variables", "The project CLAUDE.md"], a: [0],
+    x: "Project scope writes .mcp.json, which is shared through version control; Claude Code asks each user to approve it. Local scope (the default) is only for you." },
+  { id: "4-4", d: 4, q: "Your eval checks whether an extraction returns the exact invoice number. Which grading method should you use?",
+    o: ["Code-based: an exact match", "An LLM judge with a 1–5 rubric", "Human review of every case", "Ask the same model whether its answer is right"], a: [0],
+    x: "Prefer the fastest, most reliable method that works: code-based grading. Use an LLM judge for nuanced judgments and humans to calibrate." },
+  { id: "4-5", d: 4, q: "Requests fail with 429 and no retry-after header, and retries with backoff keep failing for hours. Most likely cause?",
+    o: ["A spend cap for the usage tier or workspace has been reached", "A transient burst that one more retry will clear", "A malformed request", "The model has been retired"], a: [0],
+    x: "A spend-cap 429 has no retry-after and keeps failing until access resumes. Raise the limit or wait; retrying doesn't help." },
+  { id: "4-6", d: 4, q: "Which success criterion is written well for an eval?",
+    o: ["Under 0.1% of 10,000 outputs are flagged by the toxicity filter", "The outputs should be safe", "The model should be as accurate as possible", "Users should generally be happy"], a: [0],
+    x: "Good criteria are specific, measurable, achievable and relevant. Only the first can be measured and passed or failed." },
+  { id: "4-7", d: 4, q: "Long-document requests that generate very long answers sometimes fail with 504 timeout_error. Which changes help?",
+    o: ["Stream the response", "Move non-urgent jobs to the Message Batches API", "Retry immediately in a tight loop", "Remove the system prompt"], a: [0, 1],
+    x: "Anthropic recommends streaming or Batches for long requests, especially over 10 minutes." },
+  { id: "5-13", d: 5, q: "Relative to the base input price, what does writing a prompt-cache entry with the default 5-minute lifetime cost?",
+    o: ["1.25 times the base input price", "2 times the base input price", "0.1 times the base input price", "The same as base input"], a: [0],
+    x: "5-minute writes cost 1.25×, 1-hour writes 2×, and cache reads 0.1× (less on the newest models)." },
+  { id: "5-14", d: 5, q: "A 300-token system prompt marked with cache_control shows cache_creation_input_tokens 0 and cache_read_input_tokens 0 on every call, and no error. Why?",
+    o: ["The prompt is shorter than the model's minimum cacheable length, so it is silently not cached", "The 1-hour TTL wasn't requested", "Caching only works inside batches", "A beta header is missing"], a: [0],
+    x: "Current models need at least 512 tokens to cache; shorter prompts are processed normally and no error is returned. Both fields at 0 is the tell." },
+  { id: "5-15", d: 5, q: "You call Claude Opus 5.5 without setting output_config.effort. Which effort level runs?",
+    o: ["medium", "high", "low", "max"], a: [0],
+    x: "Most models default to high, but Opus 5.5 and Haiku 5.5 default to medium; set it explicitly when it matters." },
+  { id: "6-9", d: 6, q: "A long-running agent fills its context with old tool results. You want to drop them without summarising anything. Which feature?",
+    o: ["Context editing with clear_tool_uses", "Server-side compaction", "A larger max_tokens", "Prompt caching"], a: [0],
+    x: "Context editing clears old tool results (or thinking). Compaction summarises the history instead. Caching saves cost but the tokens still occupy the window." },
+  { id: "8-10", d: 8, q: "You want Claude to make at most one tool call per response. Where do you set disable_parallel_tool_use: true?",
+    o: ["Inside tool_choice, for example {\"type\": \"auto\", \"disable_parallel_tool_use\": true}", "As a top-level request parameter", "On each tool definition", "In the system prompt"], a: [0],
+    x: "It is a field of tool_choice, not a top-level parameter. With auto, Claude makes at most one call." },
+  { id: "8-11", d: 8, q: "Which statements about the MCP connector on the Messages API are true?",
+    o: ["Only tool calls are supported, not resources or prompts", "The server must be reachable over HTTPS; local stdio servers can't be connected directly", "It needs only an mcp_servers entry", "It works with any stdio server on your laptop"], a: [0, 1],
+    x: "The connector is tools-only and remote-only. It needs both an mcp_servers entry and a matching mcp_toolset in tools." }
 ];
 
 const BUILD = [
@@ -936,6 +1108,7 @@ event: message_stop
         <div class="chips">${d.skills.map(s => `<span class="chip">${esc(s[0])} <b>${s[1]}%</b></span>`).join("")}</div>
         <div class="stack"><div class="eyebrow">Know cold</div><ul>${d.know.map(k => `<li>${k}</li>`).join("")}</ul></div>
         ${d.extra || ""}
+        ${d.facts ? `<div class="stack"><div class="eyebrow">Exact facts · checked against the docs, 23 Nov 2026</div><ul>${d.facts.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
         <div class="stack"><div class="eyebrow">Question cue → usual answer · trap</div>
           <div class="tablebox"><table class="cue"><tr><th>When the question says…</th><th>Usual answer</th><th>Trap</th></tr>
           ${d.cues.map(c => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("")}</table></div>

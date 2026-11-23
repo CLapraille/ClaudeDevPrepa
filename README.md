@@ -9,9 +9,10 @@ Preparation for the **Claude Certified Developer – Foundations** exam (code CC
 A single page, [`index.html`](index.html), with four tabs:
 
 - **Overview**: exam format and the blueprint (8 domains, weights, approximate number of items per domain).
-- **Study guide**: per domain, what to know and a table of question cues with the usual answer and the trap.
+- **Study guide**: per domain, what to know, exact facts checked against the docs (23 Nov 2026) and a table of question cues with the usual answer and the trap.
   The Applications and Integration chapter also has annotated API shapes and an Application Design deep dive.
-- **Practice**: 75 original questions written to the blueprint (not from the live exam).
+  After the domains: look-alike pairs and the top 25 traps.
+- **Practice**: 94 original questions written to the blueprint (not from the live exam).
   Study mode gives the answer after each item; Mock exam draws 53 items in blueprint proportions with a 120-minute timer.
 - **Plan & resources**: a dated plan to the exam, a build-project checklist, links and exam-day tips.
 
