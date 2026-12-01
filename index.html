@@ -167,6 +167,44 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
 .dg.hide .lbl { opacity: 0; }
 .dg details summary { cursor: pointer; font-weight: 500; color: var(--accent); }
 .dg details ul { margin-top: 10px; }
+nav.tabs { position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 5; }
+/* final review */
+.clock { border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); padding: 16px 18px; display: grid; gap: 12px; }
+.clock-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.clock input[type="time"] { font: 500 1rem var(--font-mono); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.clock .left { font: 700 1.5rem var(--font-display); color: var(--accent); }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.timeline li { display: grid; grid-template-columns: 3.6rem 1fr; gap: 12px; font-size: 0.93rem; }
+.timeline time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--accent); }
+.timeline li.past { opacity: 0.45; }
+.timeline li.next { font-weight: 600; }
+.revprog { display: grid; gap: 6px; }
+.rblock { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 16px; display: grid; gap: 12px; }
+.rblock.done { border-color: var(--ok); }
+.rblock.done h3::after { content: " ✓"; color: var(--ok); }
+.rhead { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.rhead .weight { margin-left: 0; }
+.rhead label { margin-left: auto; display: flex; gap: 8px; align-items: center; font-size: 0.88rem; color: var(--muted); cursor: pointer; }
+.rhead input { accent-color: var(--ok); width: 18px; height: 18px; }
+.rblock ul, .rblock ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.rblock .cue td:last-child { color: var(--bad); }
+.rblock details summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+.rblock details ul { margin-top: 10px; }
+/* flashcards */
+.fcard { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 24px; display: grid; gap: 14px; min-height: 230px; align-content: start; }
+.fcard .front { font: 600 1.3rem/1.35 var(--font-display); text-wrap: balance; }
+.fcard .back { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.fcard .ans { font-size: 1.05rem; font-weight: 500; color: var(--ok); }
+.fcard .trap { color: var(--bad); font-size: 0.93rem; }
+.kbd { font: 500 0.75rem var(--font-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--muted); }
+@media print {
+  nav.tabs, .controls, .clock, .revprog, .rhead label, button, #view-review details { display: none !important; }
+  :root { --bg: #fff; --surface: #fff; --sunk: #f1f1f1; --ink: #000; --muted: #444; --line: #ccc; color-scheme: light; }
+  .wrap { max-width: none; padding: 0; }
+  header.top .facts { display: none; }
+  .tablebox { overflow: visible; }
+  .rblock, tr { break-inside: avoid; }
+}
 </style>
 
 </head>
@@ -175,7 +213,7 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
   <header class="top">
     <div class="eyebrow">Claude Certification Program · Exam code CCDV-F · Guide v1.0 (July 2026)</div>
     <h1>Claude Certified Developer – Foundations</h1>
-    <div class="countdown" id="countdown">Your exam: Tuesday 1 December 2026, 13:00</div>
+    <div class="countdown" id="countdown">Your exam: Tuesday 1 December 2026</div>
     <div class="facts">
       <span><b>53</b> items</span>
       <span><b>120</b> min (≈2 min 15 s per item)</span>
@@ -187,15 +225,35 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
   </header>
 
   <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-review" data-view="review">Final review</button>
     <button role="tab" id="tab-overview" data-view="overview">Overview</button>
     <button role="tab" id="tab-guide" data-view="guide">Study guide</button>
     <button role="tab" id="tab-diagrams" data-view="diagrams">Diagrams</button>
+    <button role="tab" id="tab-cards" data-view="cards">Flashcards</button>
     <button role="tab" id="tab-practice" data-view="practice">Practice</button>
     <button role="tab" id="tab-plan" data-view="plan">Plan &amp; resources</button>
   </nav>
 
+  <!-- FINAL REVIEW -->
+  <section class="view" id="view-review" hidden>
+    <div class="stack">
+      <h2>Final review</h2>
+      <p class="muted">Everything that matters on one page, highest weight first: about 45 minutes. Say each cue's answer out loud before reading it, tick a block when it's done, and stop an hour before the start. Nothing new today.</p>
+    </div>
+    <div class="clock" id="clock">
+      <div class="clock-row">
+        <label for="examTime"><b>Exam start today</b></label>
+        <input type="time" id="examTime" step="300">
+        <span class="left" id="clockLeft"></span>
+      </div>
+      <ol class="timeline" id="timeline"></ol>
+    </div>
+    <div class="revprog"><div class="small muted" id="revCount"></div><div class="bar ok"><i id="revBar" style="width:0%"></i></div></div>
+    <div class="stack" id="review"></div>
+  </section>
+
   <!-- OVERVIEW -->
-  <section class="view" id="view-overview">
+  <section class="view" id="view-overview" hidden>
     <div class="stack">
       <h2>Where the points are</h2>
       <p class="muted">Weights come from the official blueprint. The “≈ items” column is 53 × weight: about how many of your questions will come from each domain. Half the exam is Applications &amp; Integration plus Model Selection.</p>
@@ -290,14 +348,29 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
     <div class="stack" id="diagrams"></div>
   </section>
 
+  <!-- FLASHCARDS -->
+  <section class="view" id="view-cards" hidden>
+    <div class="stack">
+      <h2>Flashcards</h2>
+      <p class="muted">Quick recall: read the front, answer out loud, then reveal. <span class="kbd">Space</span> reveals, <span class="kbd">←</span> again later, <span class="kbd">→</span> got it.</p>
+    </div>
+    <div class="controls">
+      <select id="deck" aria-label="Deck"></select>
+      <button class="btn primary" id="deckStart">Shuffle and start</button>
+    </div>
+    <div id="cardArea"></div>
+  </section>
+
   <section class="view" id="view-practice" hidden>
     <div class="stack">
       <h2>Practice questions</h2>
-      <p class="muted">Original questions written to the blueprint; not from the live exam. <b>Study</b> mode shows the answer after each item. <b>Mock exam</b> draws 53 items in blueprint proportions with a 120-minute timer and scores at the end.</p>
+      <p class="muted">Original questions written to the blueprint; not from the live exam. <b>Study</b> mode shows the answer after each item. <b>Mock exam</b> draws 53 items in blueprint proportions with a 120-minute timer and scores at the end. <b>My mistakes</b> replays the questions you got wrong last time on this device.</p>
     </div>
     <div class="controls">
       <select id="mode" aria-label="Mode">
         <option value="study">Study mode</option>
+        <option value="mistakes">My mistakes (wrong last time)</option>
+        <option value="unseen">Questions not seen yet</option>
         <option value="mock">Mock exam (53 items, 120 min)</option>
       </select>
       <select id="domainFilter" aria-label="Domain"></select>
@@ -314,7 +387,7 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
   <!-- PLAN -->
   <section class="view" id="view-plan" hidden>
     <div class="stack">
-      <h2>Plan to Tuesday 1 December, 13:00</h2>
+      <h2>Plan to Tuesday 1 December</h2>
       <p class="muted">About an hour on weekdays and two on weekend days. Domains are taken in order of weight, the build project runs alongside (the guide recommends having built a real Claude app), and the last week is for mock exams. The current week is highlighted.</p>
     </div>
     <div class="weeks" id="weeks">
@@ -388,9 +461,8 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
         <h3>Last day and exam day</h3>
         <ul>
           <li>Mon 30: light review only, the cue tables in each domain. Online exam: run the Pearson VUE system test on the computer and network you'll use. Prepare your ID. Early night.</li>
-          <li>Tue 1, morning: 30 minutes of cue tables, nothing new. Eat before.</li>
-          <li>12:30: start check-in (online check-in opens 30 minutes before; at a test center, arrive by then).</li>
-          <li>13:00 start · about question 27 by 14:00 · finish by 15:00, leaving time for flagged items.</li>
+          <li>Tue 1, morning: the Final review tab (about 45 minutes) and a few flashcards, nothing new. Eat before.</li>
+          <li>Enter your start time in Final review: it gives the timeline (stop reviewing 1 h before, check-in 30 min before, question 27 at the halfway mark).</li>
         </ul>
       </div>
     </div>
@@ -420,8 +492,8 @@ figure.dg { margin: 0; border: 1px solid var(--line); border-radius: 8px; backgr
       <ul class="tips">
         <li>Government photo ID whose name matches your registration exactly.</li>
         <li>Online: clear desk, no second monitor, phone or watch; stay in camera view.</li>
-        <li>Pace: 30 items at the 60-minute mark. Flag long items and come back.</li>
-        <li>Rescheduling closes 24 hours before the appointment, for you <b>Monday 30 November at 13:00</b>; later changes forfeit the fee.</li>
+        <li>Pace: about 27 items at the 60-minute mark. Flag long items and come back.</li>
+        <li>Rescheduling closes 24 hours before the appointment; later changes forfeit the fee.</li>
         <li>Renewal after 12 months is a free, unproctored assessment if done on time.</li>
       </ul>
     </div>
@@ -963,7 +1035,7 @@ const domName = id => DOMAINS.find(d => d.id === id).name;
 const byWeight = [...DOMAINS].sort((a, b) => b.w - a.w);
 
 /* ---------- tabs ---------- */
-const VIEWS = ["overview", "guide", "diagrams", "practice", "plan"];
+const VIEWS = ["review", "overview", "guide", "diagrams", "cards", "practice", "plan"];
 function show(view) {
   if (!VIEWS.includes(view)) view = "overview";
   VIEWS.forEach(v => {
@@ -975,7 +1047,8 @@ document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("cl
   show(b.dataset.view);
   try { history.replaceState(null, "", "#" + b.dataset.view); } catch (e) {}
 }));
-show((location.hash || "").slice(1));
+// Up to exam day the kit opens on the Final review; afterwards on the Overview.
+show((location.hash || "").slice(1) || (new Date() < new Date(2026, 11, 2) ? "review" : "overview"));
 
 /* ---------- overview ---------- */
 (function blueprint() {
@@ -1152,14 +1225,13 @@ event: message_stop
 
 /* ---------- countdown and current week ---------- */
 (function schedule() {
-  const exam = new Date(2026, 11, 1, 13, 0);
   const now = new Date();
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const days = Math.round((day(exam) - day(now)) / 86400000);
-  const el = $("#countdown");
-  if (now >= exam) el.textContent = "Exam date passed: Tuesday 1 December 2026, 13:00";
-  else el.textContent = "Your exam: Tuesday 1 December 2026, 13:00 · " +
-    (days === 0 ? "today" : days === 1 ? "tomorrow" : days + " days to go");
+  const days = Math.round((new Date(2026, 11, 1) - day(now)) / 86400000);
+  $("#countdown").textContent = days > 1 ? `Your exam: Tuesday 1 December 2026 · ${days} days to go`
+    : days === 1 ? "Your exam: tomorrow, Tuesday 1 December"
+    : days === 0 ? "Your exam is today. Good luck."
+    : "Exam taken on Tuesday 1 December 2026";
   const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   document.querySelectorAll("#weeks .week").forEach(w => {
     const from = parse(w.dataset.from), to = parse(w.dataset.to), t = day(now);
@@ -1198,8 +1270,18 @@ function mockPool() {
 $("#startBtn").addEventListener("click", () => {
   const mode = $("#mode").value;
   const f = $("#domainFilter").value;
-  const pool = mode === "mock" ? mockPool() : shuffle(Q.filter(q => f === "all" || q.d === +f));
-  S = { mode, pool, i: 0, ans: {}, checked: {}, flags: {}, order: {}, done: false, end: mode === "mock" ? Date.now() + 120 * 60000 : 0 };
+  const r = store.get("record", {});
+  const keep = q => (f === "all" || q.d === +f) &&
+    (mode === "mistakes" ? r[q.id] === false : mode === "unseen" ? !(q.id in r) : true);
+  const pool = mode === "mock" ? mockPool() : shuffle(Q.filter(keep));
+  if (!pool.length) {
+    S = null; clearInterval(tick);
+    $("#practiceArea").innerHTML = `<div class="qcard"><p>${mode === "mistakes"
+      ? "No question is recorded as wrong on this device for this selection. If you practised on another device, its record stays there."
+      : "You have already seen every question in this selection."}</p></div>`;
+    return;
+  }
+  S = { mode: mode === "mock" ? "mock" : "study", pool, i: 0, ans: {}, checked: {}, flags: {}, order: {}, done: false, end: mode === "mock" ? Date.now() + 120 * 60000 : 0 };
   pool.forEach(q => S.order[q.id] = shuffle(q.o.map((_, k) => k)));
   clearInterval(tick);
   if (mode === "mock") tick = setInterval(() => { if (Date.now() >= S.end) finish(); else updTimer(); }, 1000);
@@ -1516,6 +1598,157 @@ renderRecord();
     const hidden = f.classList.toggle("hide");
     b.textContent = hidden ? "Show labels" : "Hide labels";
   }));
+})();
+
+/* ---------- final review: exam-morning clock ---------- */
+(function examClock() {
+  const input = $("#examTime");
+  input.value = store.get("examTime", "");
+  const hhmm = d => d.toTimeString().slice(0, 5);
+  const STEPS = [
+    [-60, "Stop reviewing. Water, toilet, phone away, ID ready."],
+    [-45, "Online: clear the desk, close every other app. Test center: be on your way."],
+    [-30, "Check-in opens: ID and desk photos, proctor checks."],
+    [0, "Exam starts: 53 items, 120 minutes."],
+    [60, "Halfway: aim to be around question 27."],
+    [105, "15 minutes left: answer every remaining item, then revisit flags."],
+    [120, "End."]
+  ];
+  function update() {
+    const tl = $("#timeline"), left = $("#clockLeft");
+    if (!input.value) {
+      left.textContent = "";
+      tl.innerHTML = `<li><span></span><span class="muted">Enter your start time to get a countdown and a timeline for the morning.</span></li>`;
+      return;
+    }
+    const [h, m] = input.value.split(":").map(Number);
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    const mins = Math.round((start - now) / 60000);
+    left.textContent = mins > 0 ? `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, "0")} to go` : mins > -120 ? "In progress" : "Done";
+    let next = true;
+    tl.innerHTML = STEPS.map(([off, text]) => {
+      const t = new Date(start.getTime() + off * 60000), past = t <= now;
+      const cls = past ? "past" : next ? (next = false, "next") : "";
+      return `<li class="${cls}"><time>${hhmm(t)}</time><span>${esc(text)}</span></li>`;
+    }).join("");
+  }
+  input.addEventListener("input", () => { store.set("examTime", input.value); update(); });
+  update();
+  setInterval(update, 30000);
+})();
+
+/* ---------- final review: one page, highest weight first ---------- */
+function renderWeak() {
+  const el = document.getElementById("weak-body");
+  if (!el) return;
+  const r = store.get("record", {});
+  const order = byWeight.map(d => d.id);
+  const missed = Q.filter(q => r[q.id] === false).sort((a, b) => order.indexOf(a.d) - order.indexOf(b.d));
+  el.innerHTML = missed.length
+    ? `<p class="small muted">${missed.length} question${missed.length > 1 ? "s" : ""}. Read the answer and the reason; Practice › My mistakes replays them.</p>` +
+      missed.map(q => `<div class="review-item"><div class="small muted">Domain ${q.d} · ${esc(domName(q.d))}</div><div><b>${esc(q.q)}</b></div>
+        <div class="small">Answer: ${q.a.map(k => esc(q.o[k])).join(" + ")}</div><div class="small muted">${esc(q.x)}</div></div>`).join("")
+    : `<p class="muted">No question is recorded as wrong on this device. Practice results stay on the device and browser where you answered them.</p>`;
+}
+
+(function review() {
+  const blocks = [{ id: "how", title: "How to answer", sub: "read first", html: `<ol>
+    <li><b>Read the last sentence first:</b> what is asked, and how many answers to select.</li>
+    <li><b>Find the deciding constraint:</b> “overnight”, “a user is waiting”, “must never”, “reusable across apps”, “steps are known”, “cheapest”. It usually settles the item.</li>
+    <li><b>All four options are often real mechanisms.</b> Eliminate the ones used in the wrong place rather than hunting for a made-up feature.</li>
+    <li><b>“Must always / must never” → enforcement in code</b> (hook, permission rule, allow-list, human approval), never a sentence in a prompt.</li>
+    <li><b>Simplest option that meets the requirement:</b> one call before a workflow, a workflow before an agent, the smallest model that passes the eval.</li>
+    <li><b>Never the fix:</b> a bigger model, a higher temperature, “tell the model to be careful”, retrying a 400.</li>
+    <li><b>Principles over version trivia:</b> the exam follows the July 2026 blueprint. If an option hinges on a default of the newest models, prefer the general rule.</li>
+    <li><b>Pace:</b> about 2 min 15 s per item. Flag anything past 3 minutes and move on; about question 27 at the 60-minute mark; keep 10 minutes for flags. Answer every item: the guide mentions no penalty for wrong answers.</li>
+  </ol>` }];
+  byWeight.forEach(d => blocks.push({
+    id: "d" + d.id, title: `${d.id}. ${d.name}`, sub: `${d.w.toFixed(1)}% · ≈${Math.round(53 * d.w / 100)} items`,
+    html: `<div class="tablebox"><table class="cue"><tr><th>When the question says…</th><th>Usual answer</th><th>Trap</th></tr>
+        ${d.cues.map(c => `<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`).join("")}</table></div>
+      ${d.facts ? `<div class="stack"><div class="eyebrow">Exact facts</div><ul>${d.facts.map(f => `<li>${f}</li>`).join("")}</ul></div>` : ""}
+      <details><summary>Full notes for this domain</summary><ul>${d.know.map(k => `<li>${k}</li>`).join("")}</ul></details>`
+  }));
+  const guideSection = name => [...document.querySelectorAll("#view-guide > .stack")].find(s => (s.querySelector("h2") || {}).textContent?.startsWith(name));
+  const pairs = guideSection("Look-alike"), traps = guideSection("Top 25");
+  if (pairs) blocks.push({ id: "pairs", title: "Look-alike pairs", sub: "two real mechanisms, one difference", html: pairs.querySelector(".tablebox").outerHTML });
+  if (traps) blocks.push({ id: "traps", title: "Top 25 traps", sub: "last thing to reread", html: traps.querySelector("ol").outerHTML });
+  blocks.push({ id: "weak", title: "Your weak spots", sub: "wrong last time, on this device", html: `<div id="weak-body"></div>` });
+
+  $("#review").innerHTML = blocks.map(b => `<div class="rblock" id="rb-${b.id}">
+      <div class="rhead"><h3>${esc(b.title)}</h3><span class="weight">${esc(b.sub)}</span>
+        <label><input type="checkbox" data-rb="${b.id}"> Reviewed</label></div>
+      ${b.html}</div>`).join("");
+
+  function progress() {
+    const done = store.get("reviewed", {});
+    let n = 0;
+    document.querySelectorAll("[data-rb]").forEach(cb => {
+      cb.checked = !!done[cb.dataset.rb];
+      cb.closest(".rblock").classList.toggle("done", cb.checked);
+      n += cb.checked;
+    });
+    $("#revCount").textContent = `${n} of ${blocks.length} blocks reviewed` + (n === blocks.length ? ". You're ready." : "");
+    $("#revBar").style.width = (n / blocks.length * 100).toFixed(0) + "%";
+  }
+  $("#review").addEventListener("change", e => {
+    if (!e.target.dataset.rb) return;
+    const done = store.get("reviewed", {}); done[e.target.dataset.rb] = e.target.checked; store.set("reviewed", done);
+    progress();
+  });
+  renderWeak();
+  progress();
+  $("#tab-review").addEventListener("click", renderWeak);
+})();
+
+/* ---------- flashcards ---------- */
+(function cards() {
+  const pairTable = [...document.querySelectorAll("#view-guide table")].find(t => (t.querySelector("th") || {}).textContent === "A");
+  const decks = {
+    cues: byWeight.flatMap(d => d.cues.map(c => ({ tag: `Domain ${d.id} · ${d.name}`, front: `“${esc(c[0])}”`, hint: "What's the usual answer?", ans: esc(c[1]), trap: esc(c[2]) }))),
+    pairs: pairTable ? [...pairTable.querySelectorAll("tr")].slice(1).map(tr => {
+      const td = tr.querySelectorAll("td");
+      return { tag: "Look-alike pair", front: `${td[0].innerHTML} <span class="muted">vs</span> ${td[1].innerHTML}`, hint: "What separates them?", ans: td[2].innerHTML, trap: "" };
+    }) : []
+  };
+  decks.all = decks.cues.concat(decks.pairs);
+  $("#deck").innerHTML = `<option value="all">All cards (${decks.all.length})</option>
+    <option value="cues">Question cues (${decks.cues.length})</option>
+    <option value="pairs">Look-alike pairs (${decks.pairs.length})</option>`;
+  let C = null;
+  const start = () => { const list = shuffle(decks[$("#deck").value]); C = { queue: list, known: 0, total: list.length, shown: false }; draw(); };
+  const reveal = () => { C.shown = true; draw(); };
+  const know = () => { C.queue.shift(); C.known++; C.shown = false; draw(); };
+  const again = () => { const c = C.queue.shift(); C.queue.splice(Math.min(3, C.queue.length), 0, c); C.shown = false; draw(); };
+  function draw() {
+    const area = $("#cardArea");
+    if (!C.queue.length) {
+      area.innerHTML = `<div class="fcard"><div class="front">Deck done: ${C.total} cards.</div><p class="muted">Shuffle again, or go back to the Final review.</p>
+        <div class="qnav"><button class="btn primary" id="fcRestart">Shuffle again</button></div></div>`;
+      $("#fcRestart").addEventListener("click", start);
+      return;
+    }
+    const c = C.queue[0];
+    area.innerHTML = `<div class="fcard">
+      <div class="qmeta"><span>${esc(c.tag)}</span><span>${C.queue.length} left · ${C.known} known</span></div>
+      <div class="front">${c.front}</div><div class="small muted">${esc(c.hint)}</div>
+      ${C.shown ? `<div class="back"><div class="ans">${c.ans}</div>${c.trap ? `<div class="trap">Trap: ${c.trap}</div>` : ""}</div>` : ""}
+      <div class="qnav">${C.shown
+        ? `<button class="btn" id="fcAgain">Again later</button><button class="btn primary" id="fcKnow">Got it</button>`
+        : `<button class="btn primary" id="fcShow">Reveal</button>`}</div>
+    </div>`;
+    const on = (id, fn) => { const b = $("#" + id); if (b) b.addEventListener("click", fn); };
+    on("fcShow", reveal); on("fcKnow", know); on("fcAgain", again);
+  }
+  $("#deckStart").addEventListener("click", start);
+  document.addEventListener("keydown", e => {
+    if ($("#view-cards").hidden || !C || !C.queue.length || e.target.closest("input, select, textarea")) return;
+    if (e.key === " " && !C.shown) { e.preventDefault(); reveal(); }
+    else if (C.shown && e.key === "ArrowRight") know();
+    else if (C.shown && e.key === "ArrowLeft") again();
+  });
+  start();
 })();
 </script>
 </body>

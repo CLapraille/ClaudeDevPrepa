@@ -6,8 +6,12 @@ Preparation for the **Claude Certified Developer – Foundations** exam (code CC
 
 ## What's inside
 
-A single page, [`index.html`](index.html), with four tabs:
+A single page, [`index.html`](index.html), with these tabs:
 
+- **Final review**: everything on one page for the exam morning (strategy, cue tables and exact facts per domain,
+  look-alike pairs, top traps, your missed questions), with a timeline from your start time and a reviewed-blocks tracker.
+  It is the default tab up to exam day and prints cleanly.
+- **Flashcards**: question cues and look-alike pairs as recall cards (Space reveals, ← again, → got it).
 - **Overview**: exam format and the blueprint (8 domains, weights, approximate number of items per domain).
 - **Study guide**: per domain, what to know, exact facts checked against the docs (23 Nov 2026) and a table of question cues with the usual answer and the trap.
   The Applications and Integration chapter also has annotated API shapes and an Application Design deep dive.
