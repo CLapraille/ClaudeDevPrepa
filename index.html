@@ -1743,7 +1743,7 @@ function renderWeak() {
   }
   $("#deckStart").addEventListener("click", start);
   document.addEventListener("keydown", e => {
-    if ($("#view-cards").hidden || !C || !C.queue.length || e.target.closest("input, select, textarea")) return;
+    if ($("#view-cards").hidden || !C || !C.queue.length || (e.target.closest && e.target.closest("input, select, textarea"))) return;
     if (e.key === " " && !C.shown) { e.preventDefault(); reveal(); }
     else if (C.shown && e.key === "ArrowRight") know();
     else if (C.shown && e.key === "ArrowLeft") again();
